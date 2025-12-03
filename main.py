@@ -111,9 +111,9 @@ def visualize_scenario(scenario: GameState) -> None:
     ax.set_yticks(range(max_size))
     ax.set_xticklabels(range(1, max_size + 1))
     ax.set_yticklabels(range(1, max_size + 1))
-    ax.set_xlabel("Opponent chip pool")
-    ax.set_ylabel("Our chip pool")
-    ax.set_title(f"Win probability heatmap up to {max_size} chips")
+    ax.set_xlabel("Opponent pool size")
+    ax.set_ylabel("Our pool size")
+    ax.set_title(f"Win probability heatmap up to {max_size} objects")
     fig.colorbar(heatmap, ax=ax, label="Win probability (blue = better)")
 
     for i in range(max_size):
