@@ -194,11 +194,14 @@ def visualize_scenario(scenario: GameState) -> None:
     plt.show()
 
 if __name__ == "__main__":
-    scenario = (20, 20)
+    scenario = (100, 100)
     best_bet = get_best_bet_size(scenario)
     p = prob_win(scenario, best_bet)
-    print(f"Best chance of winning in scenario {scenario} is {p} (~{float(p):.2f}) with bet size of {best_bet}")
+    print(f"Best chance of winning in scenario {scenario} is {p} (~{float(p):.2f}%) with bet size of {best_bet}")
+    # see what the probability of winning is if you bet half your pool
+    half_bet = scenario[0] // 2
+    half_bet_prob = prob_win(scenario, half_bet)
+    print(f"Probability of winning if you have a bet size of half your pool ({half_bet}) in scenario {scenario} is {half_bet_prob} (~{float(half_bet_prob):.2f}%)")
+    print("Generating visualizations...")
     visualize_scenario(scenario)
-    
-
-    
+    print("Visualizations generated and saved.")
