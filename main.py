@@ -129,9 +129,9 @@ def visualize_scenario(scenario: GameState) -> None:
     ax_prob.set_yticks(range(max_size))
     ax_prob.set_xticklabels(range(1, max_size + 1))
     ax_prob.set_yticklabels(range(1, max_size + 1))
-    ax_prob.set_xlabel("Opponent chip pool")
-    ax_prob.set_ylabel("Our chip pool")
-    ax_prob.set_title(f"Win probability heatmap up to {max_size} chips")
+    ax_prob.set_xlabel("Opponent pool size")
+    ax_prob.set_ylabel("Our pool size")
+    ax_prob.set_title(f"Win probability heatmap up to {max_size} objects")
     fig_prob.colorbar(heatmap, ax=ax_prob, label="Win probability (blue = better)")
 
     for i in range(max_size):
@@ -171,9 +171,9 @@ def visualize_scenario(scenario: GameState) -> None:
         ax_bet.set_yticks(range(max_size))
         ax_bet.set_xticklabels(range(1, max_size + 1))
         ax_bet.set_yticklabels(range(1, max_size + 1))
-        ax_bet.set_xlabel("Opponent chip pool")
-        ax_bet.set_ylabel("Our chip pool")
-        ax_bet.set_title(f"Optimal bet size heatmap up to {max_size} chips")
+        ax_bet.set_xlabel("Opponent pool size")
+        ax_bet.set_ylabel("Our pool size")
+        ax_bet.set_title(f"Optimal bet size heatmap up to {max_size} objects")
         fig_bet.colorbar(bet_heatmap, ax=ax_bet, label="Optimal bet size (blue = larger)")
 
         for i in range(max_size):
