@@ -1,5 +1,6 @@
+import math
 from fractions import Fraction
-from typing import List
+from typing import List, Optional
 
 try:
     import matplotlib.pyplot as plt
@@ -18,6 +19,7 @@ ZERO = Fraction(0, 1)
 state_memo: dict[GameState, BetSize] = {}
 # {(state, bet_size): win_prob}
 state_bet_memo: dict[tuple[GameState, BetSize], Probability] = {}
+
 def prob_win(state, bet_size):
     assert bet_size < state[0], f"Got {bet_size=} in {state=}"
     state_and_bet = (state, bet_size)
@@ -71,19 +73,25 @@ def get_best_bet_size(state):
             best_bet_size = bet_size
     return update_memo(best_bet_size)
 
-def get_win_probability(state: GameState) -> Probability:
-    if state[0] <= 1:
-        return ONE
-    if state[1] <= 1:
-        return ZERO
-    best_bet = get_best_bet_size(state)
-    return prob_win(state, best_bet)
+def get_cached_probability(state: GameState) -> Optional[Probability]:
+    best_bet = state_memo.get(state)
+    if best_bet is None:
+        return None
+    return state_bet_memo.get((state, best_bet))
 
-def format_probability(value: Probability) -> str:
+def get_cached_bet_size(state: GameState) -> Optional[BetSize]:
+    return state_memo.get(state)
+
+def format_probability(value: Optional[Probability]) -> str:
+    if value is None:
+        return "?"
     numerator, denominator = value.numerator, value.denominator
     frac_display = str(numerator) if denominator == 1 else f"{numerator}/{denominator}"
     decimal_display = f"{float(value):.2f}"
     return f"{frac_display}\n({decimal_display})"
+
+def format_bet_size(value: Optional[BetSize]) -> str:
+    return "?" if value is None else str(value)
 
 def visualize_scenario(scenario: GameState) -> None:
     if plt is None:
@@ -92,39 +100,98 @@ def visualize_scenario(scenario: GameState) -> None:
 
     max_size = max(scenario)
     probability_grid: List[List[float]] = []
-    fraction_grid: List[List[Probability]] = []
+    fraction_grid: List[List[Optional[Probability]]] = []
+    bet_size_grid: List[List[Optional[BetSize]]] = []
+
     for our_pool in range(1, max_size + 1):
         probability_row: List[float] = []
-        fraction_row: List[Probability] = []
+        fraction_row: List[Optional[Probability]] = []
+        bet_row: List[Optional[BetSize]] = []
         for opponent_pool in range(1, max_size + 1):
             state = (our_pool, opponent_pool)
-            win_probability = get_win_probability(state)
-            probability_row.append(float(win_probability))
+            best_bet = get_cached_bet_size(state)
+            win_probability = get_cached_probability(state)
+            bet_row.append(best_bet)
             fraction_row.append(win_probability)
+            probability_row.append(math.nan if win_probability is None else float(win_probability))
         probability_grid.append(probability_row)
         fraction_grid.append(fraction_row)
+        bet_size_grid.append(bet_row)
 
     fig_size = max(6, max_size * 0.4)
-    fig, ax = plt.subplots(figsize=(fig_size, fig_size))
-    heatmap = ax.imshow(probability_grid, cmap="RdBu", vmin=0, vmax=1, origin="lower")
-    ax.set_xticks(range(max_size))
-    ax.set_yticks(range(max_size))
-    ax.set_xticklabels(range(1, max_size + 1))
-    ax.set_yticklabels(range(1, max_size + 1))
-    ax.set_xlabel("Opponent pool size")
-    ax.set_ylabel("Our pool size")
-    ax.set_title(f"Win probability heatmap up to {max_size} objects")
-    fig.colorbar(heatmap, ax=ax, label="Win probability (blue = better)")
+    probability_cmap = plt.get_cmap("coolwarm_r")
+    probability_cmap = probability_cmap.copy() if hasattr(probability_cmap, "copy") else probability_cmap
+    probability_cmap.set_bad(color="white")
+
+    fig_prob, ax_prob = plt.subplots(figsize=(fig_size, fig_size))
+    heatmap = ax_prob.imshow(probability_grid, cmap=probability_cmap, vmin=0, vmax=1, origin="lower")
+    ax_prob.set_xticks(range(max_size))
+    ax_prob.set_yticks(range(max_size))
+    ax_prob.set_xticklabels(range(1, max_size + 1))
+    ax_prob.set_yticklabels(range(1, max_size + 1))
+    ax_prob.set_xlabel("Opponent chip pool")
+    ax_prob.set_ylabel("Our chip pool")
+    ax_prob.set_title(f"Win probability heatmap up to {max_size} chips")
+    fig_prob.colorbar(heatmap, ax=ax_prob, label="Win probability (blue = better)")
 
     for i in range(max_size):
         for j in range(max_size):
-            prob_value = probability_grid[i][j]
-            text_color = "white" if prob_value < 0.25 or prob_value > 0.75 else "black"
-            ax.text(j, i, format_probability(fraction_grid[i][j]), ha="center", va="center", color=text_color, fontsize=6)
+            probability_value = probability_grid[i][j]
+            text_color = "black"
+            if not math.isnan(probability_value) and (probability_value < 0.25 or probability_value > 0.75):
+                text_color = "white"
+            ax_prob.text(j, i, format_probability(fraction_grid[i][j]), ha="center", va="center", color=text_color, fontsize=6)
 
-    plt.tight_layout()
+    probability_filename = f"win_probability_heatmap_{scenario[0]}x{scenario[1]}.png"
+    fig_prob.tight_layout()
+    fig_prob.savefig(probability_filename, dpi=300)
+    print(f"Saved win probability heatmap to {probability_filename}")
+
+    bet_values = [value for row in bet_size_grid for value in row if value is not None]
+    if bet_values:
+        bet_min = min(bet_values)
+        bet_max = max(bet_values)
+        bet_data = [
+            [float(value) if value is not None else math.nan for value in row]
+            for row in bet_size_grid
+        ]
+        bet_cmap = plt.get_cmap("coolwarm_r")
+        bet_cmap = bet_cmap.copy() if hasattr(bet_cmap, "copy") else bet_cmap
+        bet_cmap.set_bad(color="white")
+
+        fig_bet, ax_bet = plt.subplots(figsize=(fig_size, fig_size))
+        bet_heatmap = ax_bet.imshow(
+            bet_data,
+            cmap=bet_cmap,
+            vmin=bet_min,
+            vmax=bet_max,
+            origin="lower",
+        )
+        ax_bet.set_xticks(range(max_size))
+        ax_bet.set_yticks(range(max_size))
+        ax_bet.set_xticklabels(range(1, max_size + 1))
+        ax_bet.set_yticklabels(range(1, max_size + 1))
+        ax_bet.set_xlabel("Opponent chip pool")
+        ax_bet.set_ylabel("Our chip pool")
+        ax_bet.set_title(f"Optimal bet size heatmap up to {max_size} chips")
+        fig_bet.colorbar(bet_heatmap, ax=ax_bet, label="Optimal bet size (blue = larger)")
+
+        for i in range(max_size):
+            for j in range(max_size):
+                bet_value = bet_data[i][j]
+                text_color = "black"
+                if not math.isnan(bet_value) and (bet_value == bet_min or bet_value == bet_max):
+                    text_color = "white"
+                ax_bet.text(j, i, format_bet_size(bet_size_grid[i][j]), ha="center", va="center", color=text_color, fontsize=6)
+
+        bet_filename = f"bet_size_heatmap_{scenario[0]}x{scenario[1]}.png"
+        fig_bet.tight_layout()
+        fig_bet.savefig(bet_filename, dpi=300)
+        print(f"Saved bet size heatmap to {bet_filename}")
+    else:
+        print("No cached bet sizes available to visualize.")
+
     plt.show()
-    plt.savefig(f"win_probability_heatmap_{max_size}.png")
 
 if __name__ == "__main__":
     scenario = (20, 20)
@@ -135,4 +202,3 @@ if __name__ == "__main__":
     
 
     
-
