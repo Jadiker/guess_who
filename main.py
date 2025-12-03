@@ -194,7 +194,7 @@ def visualize_scenario(scenario: GameState) -> None:
     plt.show()
 
 if __name__ == "__main__":
-    scenario = (100, 100)
+    scenario = (31, 31)
     best_bet = get_best_bet_size(scenario)
     p = prob_win(scenario, best_bet)
     print(f"Best chance of winning in scenario {scenario} is {p} (~{float(p):.2f}%) with bet size of {best_bet}")
